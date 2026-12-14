@@ -19,7 +19,7 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer;paddin
 #bg svg{width:100%;height:100%;display:block}
 #fx{pointer-events:none}
 .app{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 8px)}
-.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;color:#fff;position:relative;z-index:5}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding-bottom:6px;color:#fff;position:relative;z-index:5}
 .bar .t{font:700 17px Head,sans-serif;text-shadow:0 1px 4px #0008;text-align:center;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#0000002e;backdrop-filter:blur(4px)}
 .ib svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -89,8 +89,16 @@ textarea::placeholder,.ph{color:#bdb39c}
 .inside{position:absolute;inset:0;background:var(--paper2) repeating-linear-gradient(45deg,#0000 0 10px,#00000008 10px 20px);border-radius:12px 4px 4px 12px}
 .ribbon{position:absolute;top:-6px;left:calc(50% + 30px);width:14px;height:26%;background:linear-gradient(var(--cover2),var(--cover));clip-path:polygon(0 0,100% 0,100% 100%,50% 88%,0 100%);z-index:3;box-shadow:0 2px 4px #0004;pointer-events:none}
 
+/* pen mode */
+#ink{position:absolute;left:0;top:calc(var(--fs)*5.2);width:100%;height:calc(100% - var(--fs)*5.2 - 52px);touch-action:none;z-index:2;cursor:crosshair}
+.pbar{position:relative;z-index:3;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-top:6px}
+.pk{height:38px;padding:0 12px;border-radius:19px;background:var(--paper2);color:var(--ink);font-size:calc(var(--fs)*.8)}
+.pk:active{background:#e3d9bd}
+#pst{color:var(--mute);font-size:calc(var(--fs)*.72)}
 /* bottom nav */
-.nav{display:flex;justify-content:center;gap:10px;padding-top:8px;position:relative;z-index:5}
+.nav{display:flex;gap:8px;position:relative;z-index:5}
+.ib.on{background:#fbf6e6;}.ib.on svg{stroke:#2f2b26}
+@media(max-width:560px){.bar .t{display:none}.nb{min-width:44px;padding:0 12px}}
 .nb{min-width:52px;height:44px;border-radius:22px;background:#fbf6e6e6;color:var(--ink);font:700 16px Head,sans-serif;padding:0 16px;box-shadow:0 3px 10px #0004}
 .nb:disabled{opacity:.4}
 .nb:active{background:#efe7cf}
@@ -125,7 +133,13 @@ textarea::placeholder,.ph{color:#bdb39c}
 <div class="app">
   <div class="bar">
     <button class="ib" id="bList" aria-label="Yozilgan kunlar"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+    <div class="nav" id="nav">
+      <button class="nb" id="prev" aria-label="Oldingi kun">‹</button>
+      <button class="nb" id="tod">Bugun</button>
+      <button class="nb" id="next" aria-label="Keyingi kun">›</button>
+    </div>
     <div class="t" id="barT"></div>
+    <button class="ib" id="bPen" aria-label="Ruchka bilan yozish" hidden><svg viewBox="0 0 24 24"><path d="M3 21l3.5-1 11-11-2.5-2.5-11 11z"/><path d="M14 5l2.5-2.5L19 5l-2.5 2.5"/></svg></button>
     <button class="ib" id="bName" aria-label="Kitob nomi"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></button>
     <button class="ib" id="bClose" aria-label="Kitobni yopish" hidden><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg></button>
   </div>
@@ -138,11 +152,6 @@ textarea::placeholder,.ph{color:#bdb39c}
       <div class="ribbon" id="ribbon"></div>
     </div>
     <div class="hint" id="hint">Ochish uchun muqovani bosing yoki chapga suring</div>
-  </div>
-  <div class="nav" id="nav">
-    <button class="nb" id="prev" aria-label="Oldingi kun">‹</button>
-    <button class="nb" id="tod">Bugun</button>
-    <button class="nb" id="next" aria-label="Keyingi kun">›</button>
   </div>
 </div>
 
@@ -254,7 +263,7 @@ function leftHTML(r,live){
   const d=parse(r.date),k=r.date,ss=seasonOf(d.getMonth());
   return `<h2 class="date">${d.getDate()} ${M[d.getMonth()]}${d.getFullYear()!==new Date().getFullYear()?" "+d.getFullYear():""}</h2>
   <div class="wd">${k===today()?"bugun, ":""}${W[d.getDay()]}</div>
-  ${live?`<textarea id="txt" placeholder="Bugun kunim qanday o'tdi... Nima bo'ldi, hozir holatim qanday?">${esc(r.text)}</textarea>`:`<div class="txt">${r.text?esc(r.text):`<span class="ph">Bugun kunim qanday o'tdi... Nima bo'ldi, hozir holatim qanday?</span>`}</div>`}
+  ${live?`<textarea id="txt" ${penMode?'readonly inputmode="none"':''} placeholder="${penMode?"Ruchka bilan shu varaqqa yozing...":"Bugun kunim qanday o'tdi... Nima bo'ldi, hozir holatim qanday?"}">${esc(r.text)}</textarea>${penMode?`<canvas id="ink"></canvas><div class="pbar"><button class="pk" id="pNl">↵ Yangi qator</button><button class="pk" id="pDel">⌫ So'zni o'chirish</button><span id="pst"></span></div>`:""}`:`<div class="txt">${r.text?esc(r.text):`<span class="ph">Bugun kunim qanday o'tdi... Nima bo'ldi, hozir holatim qanday?</span>`}</div>`}
   <div class="st" id="${live?"st":""}">${r.text?"Saqlandi":""}</div>
   <div class="deco">${deco(ss)}</div>`;
 }
@@ -316,28 +325,28 @@ function drawLive(){
   $("L").innerHTML=leftHTML(rec,true)+`<span class="pno"></span>`;
   $("R").innerHTML=rightHTML(rec);
   bindText();
+  if(penMode){bindInk();pst(penState||"")}
   $("next").disabled=cur>=today();
 }
 function drawBar(){
   $("barT").textContent=opened?title():"";
-  $("bName").hidden=opened;$("bClose").hidden=!opened;
+  $("bName").hidden=opened;$("bClose").hidden=!opened;$("bPen").hidden=!opened;
   $("nav").style.visibility=opened?"visible":"hidden";
   $("hint").style.opacity=opened?0:1;
 }
 
 /* ---------- layout ---------- */
-let BW=0,BH=0;
+let BW=0,BH=0,lastAW=0;
 function layout(){
-  const st=$("stage"),aw=st.clientWidth,ah=st.clientHeight-(opened?0:24);
-  let w=aw-18,h=Math.min(ah-18,(w/2)/.4);
-  if(h<(w/2)/.8)w=h*2*.8;
-  w=Math.min(w,1300);h=Math.min(h,(w/2)/.4);
+  const st=$("stage"),aw=st.clientWidth,ah=st.clientHeight-(opened?0:24);if(document.activeElement&&document.activeElement.id==="txt"&&BW&&aw===lastAW)return;lastAW=aw;
+  let w=aw-18,h=ah-18;
   BW=w;BH=h;
   const b=$("book");
   b.style.width=w+"px";b.style.height=h+"px";
   b.style.left=(aw-w)/2+"px";b.style.top=Math.max(9,(ah-h)/2)+"px";
   SC=Math.max(1,Math.min((aw-40)/(w/2),(ah-10)/h,1.8));
-  document.documentElement.style.setProperty("--fs",Math.max(11,Math.min(19,w/2/15))+"px");
+  document.documentElement.style.setProperty("--fs",Math.max(11,Math.min(20,w/2/15,h/30))+"px");
+  if(typeof sizeInk==="function")sizeInk();
   setShift(opened?0:1);
 }
 let SC=1;
@@ -418,7 +427,7 @@ async function goTo(k){
 /* ---------- drag to turn ---------- */
 {
   const b=$("book");let sx=0,sy=0,drag=null,pl=null,p=0,id=null,starting=false;
-  b.addEventListener("pointerdown",e=>{if(busy||e.button>0)return;sx=e.clientX;sy=e.clientY;id=e.pointerId;drag=null;p=0});
+  b.addEventListener("pointerdown",e=>{if(busy||e.button>0||e.target.closest("#ink,.pbar"))return;sx=e.clientX;sy=e.clientY;id=e.pointerId;drag=null;p=0});
   b.addEventListener("pointermove",async e=>{
     if(e.pointerId!==id||busy&&!drag)return;
     const dx=e.clientX-sx,dy=e.clientY-sy;
@@ -467,6 +476,73 @@ $("file").addEventListener("change",()=>{
     rec.photos=(rec.photos||[]).concat(c.toDataURL("image/jpeg",.82));dirty=true;drawLive();await flush();
   };
   img.src=url;
+});
+
+/* ---------- pen writing ---------- */
+let penMode=ls.get("kundalik-pen","0")==="1",penState="",strokes=[],curS=null,t0=0,penT=null,reqN=0,penSeen=false,waiting=new Map();
+const hasPen=()=>!!(window.Pen&&window.Pen.recognize);
+function pst(t){penState=t;const e=$("pst");if(e)e.textContent=t}
+window.onPenState=st=>{
+  if(st.startsWith("ready"))pst("Ruchka bilan yozing, yozganingiz bosma harfga aylanadi");
+  else if(st.startsWith("downloading"))pst("Yozuvni o'qish moduli yuklanmoqda (faqat bir marta)...");
+  else if(st==="nonet")pst("Internetga ulanib, ruchka tugmasini qayta bosing: modul bir marta yuklanadi");
+  else pst("Yozuvni o'qish moduli topilmadi");
+};
+function sizeInk(){
+  const c=$("ink");if(!c)return;const r=c.getBoundingClientRect(),d=devicePixelRatio||1;
+  c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);redrawInk();
+}
+function redrawInk(){
+  const c=$("ink");if(!c)return;const x=c.getContext("2d"),d=devicePixelRatio||1;
+  x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,c.width,c.height);
+  x.lineCap="round";x.lineJoin="round";x.lineWidth=Math.max(2,parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fs"))/7);
+  const all=[...waiting.values()].flat().map(s=>({s,o:.35})).concat(strokes.map(s=>({s,o:1})));
+  for(const {s,o} of all){x.strokeStyle=`rgba(31,58,120,${o})`;x.beginPath();s.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));if(s.length===1)x.lineTo(s[0][0]+.1,s[0][1]);x.stroke()}
+}
+function bindInk(){
+  const c=$("ink");if(!c)return;
+  sizeInk();
+  const pt=e=>{const r=c.getBoundingClientRect();return[Math.round((e.clientX-r.left)*10)/10,Math.round((e.clientY-r.top)*10)/10,Math.round(performance.now()-t0)]};
+  c.addEventListener("pointerdown",e=>{
+    if(e.pointerType==="pen")penSeen=true;
+    if(penSeen&&e.pointerType==="touch")return; // palm resting on the screen
+    e.preventDefault();e.stopPropagation();clearTimeout(penT);
+    if(!strokes.length)t0=performance.now();
+    curS=[pt(e)];strokes.push(curS);c.setPointerCapture(e.pointerId);redrawInk();
+  });
+  c.addEventListener("pointermove",e=>{if(!curS)return;e.preventDefault();const ev=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const q of ev)curS.push(pt(q));redrawInk()});
+  const up=e=>{if(!curS)return;curS=null;clearTimeout(penT);penT=setTimeout(sendInk,900)};
+  c.addEventListener("pointerup",up);c.addEventListener("pointercancel",up);
+}
+function sendInk(){
+  if(!strokes.length)return;
+  const c=$("ink"),batch=strokes;strokes=[];
+  if(!hasPen()){pst("Ruchka rejimi faqat telefondagi ilovada ishlaydi");return}
+  const id=++reqN;waiting.set(id,batch);redrawInk();
+  window.Pen.recognize(JSON.stringify(batch),(rec.text||"").slice(-20),c?c.clientWidth:0,c?c.clientHeight/6:0,id);
+}
+window.onPenText=(id,text)=>{
+  waiting.delete(id);
+  if(text){
+    let t=rec.text||"";
+    if(t&&!/[\s]$/.test(t))t+=" ";
+    rec.text=t+text;
+    const ta=$("txt");if(ta){ta.value=rec.text;ta.scrollTop=ta.scrollHeight}
+    dirty=true;flush();
+  }else if(text===null)pst("O'qib bo'lmadi, qaytadan yozib ko'ring");
+  redrawInk();
+};
+function setPen(on){
+  penMode=on;ls.set("kundalik-pen",on?"1":"0");
+  $("bPen").classList.toggle("on",on);
+  if(document.activeElement)document.activeElement.blur();
+  drawLive();
+  if(on){if(hasPen()){pst("Tayyorlanmoqda...");window.Pen.prepare()}else pst("Ruchka rejimi faqat telefondagi ilovada ishlaydi")}
+}
+$("bPen").onclick=()=>setPen(!penMode);
+document.addEventListener("click",e=>{
+  if(e.target.id==="pNl"){rec.text=(rec.text||"").replace(/ +$/,"")+"\n";$("txt").value=rec.text;dirty=true;flush()}
+  if(e.target.id==="pDel"){rec.text=(rec.text||"").replace(/\s*\S+\s*$/,"");$("txt").value=rec.text;dirty=true;flush()}
 });
 
 /* ---------- buttons, sheets ---------- */
@@ -526,6 +602,7 @@ plan=async k=>{if(k==="open"&&leaf&&leaf.classList.contains("still")){leaf.remov
 setInterval(()=>{const t=today();if(opened&&!busy&&cur===shift(t,-1)&&$("next").disabled)$("next").disabled=false},60000);
 
 drawBar();layout();showCover();
+$("bPen").classList.toggle("on",penMode);if(penMode&&hasPen())window.Pen.prepare();
 getDay(cur).then(r=>{rec=r});
 }
 </script>
